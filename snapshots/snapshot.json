@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-11-28T10:15:00Z",
+  "config": {
+    "cost_source": "demo",
+    "baseline_usd": 1.0,
+    "alert_multiplier": 1.5
+  },
+  "status": [
+    {
+      "name": "CostWatch API",
+      "ok": true,
+      "deployed": true,
+      "latency_ms": 0,
+      "link": "/docs"
+    },
+    {
+      "name": "Prometheus",
+      "ok": true,
+      "deployed": true,
+      "latency_ms": 8,
+      "link": "/prometheus"
+    },
+    {
+      "name": "Alertmanager",
+      "ok": true,
+      "deployed": true,
+      "latency_ms": 6,
+      "link": "/alertmanager"
+    },
+    {
+      "name": "Grafana",
+      "ok": true,
+      "deployed": true,
+      "latency_ms": 5,
+      "link": "/grafana"
+    }
+  ],
+  "costs": {
+    "baseline_usd": 1.0,
+    "threshold_usd": 1.5,
+    "multiplier": 1.5,
+    "daily": [
+      {
+        "source": "demo",
+        "usd": 5.71,
+        "status": "anomaly"
+      }
+    ],
+    "services": [
+      {
+        "source": "demo",
+        "service": "Amazon EC2",
+        "usd": 3.0
+      },
+      {
+        "source": "demo",
+        "service": "Amazon RDS",
+        "usd": 1.48
+      },
+      {
+        "source": "demo",
+        "service": "Amazon EBS",
+        "usd": 0.58
+      },
+      {
+        "source": "demo",
+        "service": "Amazon S3",
+        "usd": 0.42
+      },
+      {
+        "source": "demo",
+        "service": "Amazon CloudWatch",
+        "usd": 0.23
+      }
+    ],
+    "error": null
+  },
+  "alerts": {
+    "prometheus": [
+      {
+        "name": "BillingCostAboveBaseline",
+        "state": "firing",
+        "severity": "warning",
+        "source": "demo",
+        "summary": "Daily demo billing cost is more than 1.5x the baseline",
+        "active_at": "2026-11-28T10:10:00Z"
+      },
+      {
+        "name": "HostHighCpu",
+        "state": "inactive",
+        "severity": "warning",
+        "source": "",
+        "summary": "Host CPU above 85 percent",
+        "active_at": null
+      }
+    ],
+    "alertmanager": [
+      {
+        "name": "BillingCostAboveBaseline",
+        "state": "active",
+        "severity": "warning",
+        "summary": "Daily demo billing cost is more than 1.5x the baseline",
+        "started_at": "2026-11-28T10:11:00Z"
+      }
+    ],
+    "errors": {}
+  },
+  "incidents": [
+    {
+      "name": "incident_20261128_101200_sample01.json",
+      "modified": "2026-11-28T10:12:00+00:00",
+      "size": 512,
+      "content": "{\n  \"alert\": {\n    \"alertname\": \"BillingCostAboveBaseline\",\n    \"severity\": \"warning\",\n    \"source\": \"demo\"\n  },\n  \"summary\": \"Daily demo billing cost ($5.71) exceeded the $1.50 baseline threshold.\",\n  \"investigation\": {\n    \"root_cause\": \"Amazon EC2 ($3.00) and Amazon RDS ($1.48) accounted for 78% of daily demo spend.\",\n    \"recommended_actions\": [\n      \"Review idle or oversized EC2 instances and stop unused test environments.\",\n      \"Check RDS instance sizing and snapshot retention policies.\"\n    ],\n    \"risks\": \"Stopping active workloads without verification may interrupt running services.\"\n  }\n}",
+      "parsed": {
+        "alert": {
+          "alertname": "BillingCostAboveBaseline",
+          "severity": "warning",
+          "source": "demo"
+        },
+        "summary": "Daily demo billing cost ($5.71) exceeded the $1.50 baseline threshold.",
+        "investigation": {
+          "root_cause": "Amazon EC2 ($3.00) and Amazon RDS ($1.48) accounted for 78% of daily demo spend.",
+          "recommended_actions": [
+            "Review idle or oversized EC2 instances and stop unused test environments.",
+            "Check RDS instance sizing and snapshot retention policies."
+          ],
+          "risks": "Stopping active workloads without verification may interrupt running services."
+        }
+      }
+    },
+    {
+      "name": "incident_20261128_094500_sample02.json",
+      "modified": "2026-11-28T09:45:00+00:00",
+      "size": 438,
+      "content": "{\n  \"alert\": {\n    \"alertname\": \"ManualTest\",\n    \"severity\": \"info\",\n    \"source\": \"dashboard\"\n  },\n  \"summary\": \"Manual test investigation triggered from the Control Center.\",\n  \"investigation\": {\n    \"root_cause\": \"Scheduled diagnostic check of the CostWatch investigation pipeline.\",\n    \"recommended_actions\": [\n      \"Verify incident report persistence in the reports volume.\",\n      \"Confirm anomaly threshold matches ALERT_MULTIPLIER in Prometheus rules.\"\n    ]\n  }\n}",
+      "parsed": {
+        "alert": {
+          "alertname": "ManualTest",
+          "severity": "info",
+          "source": "dashboard"
+        },
+        "summary": "Manual test investigation triggered from the Control Center.",
+        "investigation": {
+          "root_cause": "Scheduled diagnostic check of the CostWatch investigation pipeline.",
+          "recommended_actions": [
+            "Verify incident report persistence in the reports volume.",
+            "Confirm anomaly threshold matches ALERT_MULTIPLIER in Prometheus rules."
+          ]
+        }
+      }
+    }
+  ]
+}

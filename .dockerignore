@@ -29,6 +29,8 @@ htmlcov/
 # Reports and generated files
 reports/
 *-report.json
+data/aws_costs.csv
+*.bak
 
 # IDE files
 .vscode/

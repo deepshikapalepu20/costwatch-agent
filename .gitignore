@@ -27,6 +27,8 @@ terraform.tfvars
 # Reports and generated files
 reports/
 *-report.json
+data/aws_costs.csv
+*.bak
 
 # Node
 node_modules/

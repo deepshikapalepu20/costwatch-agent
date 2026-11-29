@@ -19,7 +19,7 @@ variable "key_name" {
  
 variable "allowed_cidr" {
   type        = string
-  description = "128.185.168.199/32"
+  description = "Your public IP in CIDR notation (e.g. 203.0.113.10/32)"
 }
  
 variable "repo_url" {
@@ -34,14 +34,21 @@ variable "ssm_groq_param" {
   type    = string
   default = "/costwatch/groq_api_key"
 }
- 
-variable "ssm_grafana_param" {
-  type    = string
-  default = "/costwatch/grafana_password"
-}
 
 variable "cost_source" {
   type        = string
   default     = "mock"
-  description = "mock = sample data, aws = real Cost Explorer data"
+  description = "mock/demo = sample data, aws = real Cost Explorer data"
+}
+
+variable "compose_file" {
+  type        = string
+  default     = "docker-compose.aws.yml"
+  description = "Docker Compose file used on the EC2 instance"
+}
+
+variable "dashboard_data_mode" {
+  type        = string
+  default     = "snapshot"
+  description = "Control Center data mode: snapshot (single container) or live"
 }

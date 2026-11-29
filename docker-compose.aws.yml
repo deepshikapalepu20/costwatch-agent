@@ -1,0 +1,19 @@
+services:
+  app:
+    build: .
+    image: ${DOCKER_IMAGE:-costwatch-agent:local}
+    env_file:
+      - .env
+    environment:
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_SDK_LOAD_CONFIG: "1"
+    ports:
+      - "8000:8000"
+    volumes:
+      - reports:/app/reports
+      - ./config:/app/config:ro
+    mem_limit: ${APP_MEM_LIMIT:-512m}
+    restart: unless-stopped
+
+volumes:
+  reports:

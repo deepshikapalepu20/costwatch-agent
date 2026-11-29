@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CostWatch Control Center</title>
+<style>
+  :root {
+    --bg: #f3f6fb; --card: #ffffff; --text: #1d2733; --muted: #66758a; --line: #dde4ee;
+    --primary: #1f4e79; --accent: #2e75b6; --ok: #1a7f4b; --ok-bg: #e3f5ec;
+    --bad: #c0392b; --bad-bg: #fdeceb; --warn: #a96b00; --warn-bg: #fff3d6;
+    --info: #1f4e79; --info-bg: #e8f1fb; --code: #f1f4f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1722; --card: #17212f; --text: #e6edf6; --muted: #94a3b8; --line: #2a3a4f;
+      --primary: #7db4e6; --accent: #5aa0dc; --ok: #4cc38a; --ok-bg: #12301f;
+      --bad: #ff7b6e; --bad-bg: #3a1a18; --warn: #f2b84b; --warn-bg: #3a2c0f;
+      --info: #93c5fd; --info-bg: #172a44; --code: #1d2a3b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.45; }
+  a { color: var(--accent); }
+  .topbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 12px 24px;
+            align-items: center; justify-content: space-between; padding: 10px 24px;
+            background: var(--card); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
+          background: var(--primary); color: #fff; font-weight: 700; }
+  .brand h1 { margin: 0; font-size: 1.15rem; }
+  .brand p { margin: 0; font-size: .8rem; color: var(--muted); }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a { padding: 6px 10px; border-radius: 8px; text-decoration: none; color: var(--text); font-size: .9rem; }
+  nav a:hover { background: var(--code); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: .85rem; color: var(--muted); }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; }
+  section { margin-top: 28px; scroll-margin-top: 80px; }
+  h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--primary); }
+  .hint { color: var(--muted); font-size: .88rem; margin: -6px 0 12px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: .85rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .kpi { font-size: 1.9rem; font-weight: 700; }
+  .kpi.anomaly { color: var(--bad); }
+  .kpi.normal { color: var(--ok); }
+  .sub { font-size: .82rem; color: var(--muted); }
+  .status { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.ok { background: var(--ok); } .dot.down { background: var(--bad); } .dot.neutral { background: var(--muted); opacity: .6; }
+  .status strong { display: block; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600;
+           background: var(--code); color: var(--text); }
+  .badge.firing, .badge.active { background: var(--bad-bg); color: var(--bad); }
+  .badge.pending { background: var(--warn-bg); color: var(--warn); }
+  .badge.inactive, .badge.resolved { background: var(--ok-bg); color: var(--ok); }
+  .banner { padding: 12px 16px; border-radius: 10px; font-weight: 600; margin-bottom: 8px; }
+  .banner.bad { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad); }
+  .banner.good { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
+  .banner.info { background: var(--info-bg); color: var(--info); border: 1px solid var(--accent); font-weight: 500; }
+  .hidden { display: none !important; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th { text-align: left; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tablewrap { overflow-x: auto; }
+  .empty { color: var(--muted); padding: 12px 4px; }
+  .error { color: var(--bad); font-size: .88rem; padding: 6px 0; }
+  .bar-row { display: grid; grid-template-columns: minmax(90px, 36%) 1fr auto; gap: 8px; align-items: center; margin: 7px 0; font-size: .85rem; }
+  .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .track { height: 14px; background: var(--code); border-radius: 7px; overflow: hidden; }
+  .fill { height: 100%; background: var(--accent); border-radius: 7px; }
+  .fill.demo { background: #e5735a; } .fill.aws, .fill.mock { background: var(--accent); }
+  button, .btn { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--text);
+                 padding: 6px 12px; border-radius: 8px; text-decoration: none; display: inline-block; }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .panel-frame { width: 100%; border: 0; border-radius: 8px; background: var(--code); }
+  .gallery { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: zoom-in; }
+  figure img { width: 100%; height: 190px; object-fit: contain; background: #fff; display: block; }
+  figcaption { padding: 8px 12px; font-size: .85rem; border-top: 1px solid var(--line); }
+  .modal, .lightbox { position: fixed; inset: 0; background: rgba(8, 15, 25, .7); z-index: 50; display: grid; place-items: center; padding: 20px; }
+  .modal-box { background: var(--card); border-radius: 14px; max-width: 860px; width: 100%; max-height: 88vh; overflow: auto; padding: 18px 22px; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .modal-head h3 { margin: 0; font-size: 1rem; word-break: break-all; }
+  .lightbox img { max-width: 96vw; max-height: 92vh; background: #fff; border-radius: 8px; }
+  dl.kv { margin: 0; } dl.kv dt { font-weight: 700; margin-top: 10px; color: var(--primary); text-transform: capitalize; }
+  dl.kv dd { margin: 2px 0 0 12px; } ul { margin: 4px 0; padding-left: 20px; }
+  .text { white-space: pre-wrap; word-break: break-word; }
+  .muted { color: var(--muted); }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: var(--primary); color: #fff; padding: 10px 16px;
+           border-radius: 10px; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .links .card p { margin: 4px 0 10px; font-size: .86rem; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 20px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">CW</div>
+    <div><h1>CostWatch Control Center</h1><p>Agentic AI cloud cost governance</p></div>
+  </div>
+  <nav>
+    <a href="#overview">Overview</a><a href="#alerts">Alerts</a><a href="#reports">Reports</a>
+    <a href="#grafana">Grafana</a><a href="#diagrams">Diagrams</a><a href="#tools">Tools</a>
+  </nav>
+  <div class="controls">
+    <span id="mode-badge" class="badge">mode: ...</span>
+    <span id="source-badge" class="badge">source: ...</span>
+    <span id="updated">Not updated yet</span>
+    <button id="refresh-btn" type="button">Refresh</button>
+    <button id="export-btn" class="hidden" type="button">Export snapshot</button>
+    <label><input type="checkbox" id="auto-refresh" checked> Auto refresh</label>
+  </div>
+</header>
+
+<main>
+  <div id="snapshot-banner" class="banner info hidden"></div>
+  <div id="banner" class="banner hidden"></div>
+
+  <section id="overview">
+    <h2>Service status</h2>
+    <div id="status-grid" class="grid"><div class="empty">Loading...</div></div>
+
+    <h2 style="margin-top:26px">Cost overview</h2>
+    <div id="kpis" class="grid"><div class="empty">Loading...</div></div>
+    <div id="service-bars" class="grid two" style="margin-top:14px"></div>
+  </section>
+
+  <section id="alerts">
+    <h2>Alerts</h2>
+    <p class="hint">Live rules from Prometheus and the notifications Alertmanager is holding.</p>
+    <div class="card"><div id="alerts-body" class="tablewrap"><div class="empty">Loading...</div></div></div>
+  </section>
+
+  <section id="reports">
+    <h2>AI incident reports</h2>
+    <p class="hint">Reports written by the investigation agent. Select one to read it.</p>
+    <div class="toolbar">
+      <button id="test-btn" class="primary" type="button">Run test investigation</button>
+      <span class="sub">Sends a sample alert to the agent and refreshes the list.</span>
+    </div>
+    <div class="card"><div id="reports-body" class="tablewrap"><div class="empty">Loading...</div></div></div>
+  </section>
+
+  <section id="grafana">
+    <h2>Grafana panels</h2>
+    <p id="grafana-hint" class="hint hidden"></p>
+    <div id="grafana-body" class="grid two"></div>
+  </section>
+
+  <section id="diagrams">
+    <h2>Architecture and diagrams</h2>
+    <p class="hint">Select an image to enlarge it.</p>
+    <div id="gallery" class="gallery"></div>
+  </section>
+
+  <section id="tools">
+    <h2>Tools</h2>
+    <div id="links" class="grid links"></div>
+  </section>
+</main>
+
+<footer>CostWatch &middot; INT378 Advancements in Cloud and DevOps</footer>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="modal-title"></h3><button id="modal-close" type="button">Close</button></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+<div id="lightbox" class="lightbox hidden"><img id="lightbox-img" alt=""></div>
+
+<script>
+(() => {
+  const $ = (sel) => document.querySelector(sel);
+
+  // Small helper that builds DOM nodes. Text is always inserted as text,
+  // never as HTML, so report content cannot inject markup.
+  function h(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (key === 'class') node.className = value;
+      else if (key.startsWith('on') && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (value !== undefined && value !== null) node.setAttribute(key, value);
+    }
+    for (const child of children.flat()) {
+      if (child === null || child === undefined || child === false) continue;
+      node.append(child.nodeType ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+
+  const money = (v) => '$' + Number(v).toFixed(2);
+  const when = (iso) => (iso ? new Date(iso).toLocaleString() : '-');
+  const empty = (text) => h('div', { class: 'empty' }, text);
+
+  async function api(path, options) {
+    const response = await fetch(path, options);
+    if (!response.ok) throw new Error(response.status + ' ' + response.statusText);
+    return response.json();
+  }
+
+  let CONFIG = null;
+  let timer = null;
+
+  function toast(message) {
+    const node = h('div', { class: 'toast' }, message);
+    document.body.append(node);
+    setTimeout(() => node.remove(), 3500);
+  }
+
+  function openLightbox(url, title) {
+    $('#lightbox-img').src = url;
+    $('#lightbox-img').alt = title;
+    $('#lightbox').classList.remove('hidden');
+  }
+
+  // ---------------------------------------------------------------- status
+  function renderStatus(list) {
+    $('#status-grid').replaceChildren(...list.map((s) => {
+      const deployed = s.deployed !== false;
+      const dotClass = !deployed ? 'neutral' : (s.ok ? 'ok' : 'down');
+      const statusText = !deployed
+        ? 'Not deployed on this host'
+        : (s.ok ? 'Running' + (s.latency_ms ? ' \u00b7 ' + s.latency_ms + ' ms' : '') : 'Not reachable');
+      return h('div', { class: 'card status' },
+        h('span', { class: 'dot ' + dotClass }),
+        h('div', {},
+          h('strong', {}, s.name),
+          h('span', { class: 'sub' }, statusText)),
+        deployed ? h('a', { class: 'btn', href: s.link, target: '_blank', rel: 'noopener', style: 'margin-left:auto' }, 'Open') : null);
+    }));
+  }
+
+  // ---------------------------------------------------------------- costs
+  function renderCosts(data) {
+    const banner = $('#banner');
+    const kpis = $('#kpis');
+    const bars = $('#service-bars');
+    if (data.error) {
+      kpis.replaceChildren(h('div', { class: 'card error' }, data.error));
+      bars.replaceChildren();
+      banner.classList.add('hidden');
+      return;
+    }
+    const cards = data.daily.map((d) => h('div', { class: 'card' },
+      h('h3', {}, 'Latest daily cost \u00b7 ' + d.source),
+      h('div', { class: 'kpi ' + d.status }, money(d.usd)),
+      h('div', { class: 'sub' }, d.status === 'anomaly' ? 'Above the alert threshold' : 'Within the alert threshold')));
+    cards.push(h('div', { class: 'card' }, h('h3', {}, 'Baseline'),
+      h('div', { class: 'kpi' }, money(data.baseline_usd)), h('div', { class: 'sub' }, 'Configured daily baseline')));
+    cards.push(h('div', { class: 'card' }, h('h3', {}, 'Alert threshold'),
+      h('div', { class: 'kpi' }, money(data.threshold_usd)),
+      h('div', { class: 'sub' }, 'Baseline \u00d7 ' + data.multiplier)));
+    kpis.replaceChildren(...cards);
+
+    const anomalies = data.daily.filter((d) => d.status === 'anomaly');
+    if (anomalies.length) {
+      banner.className = 'banner bad';
+      banner.textContent = 'Cost anomaly: ' + anomalies.map((d) => d.source + ' ' + money(d.usd)).join(', ')
+        + ' is above the ' + money(data.threshold_usd) + ' threshold.';
+    } else if (data.daily.length) {
+      banner.className = 'banner good';
+      banner.textContent = 'All monitored costs are within the ' + money(data.threshold_usd) + ' threshold.';
+    } else {
+      banner.className = 'banner hidden';
+    }
+
+    const max = Math.max(...data.services.map((s) => s.usd), 0.0001);
+    const sources = [...new Set(data.services.map((s) => s.source))];
+    bars.replaceChildren(...sources.map((source) => h('div', { class: 'card' },
+      h('h3', {}, 'Cost by service \u00b7 ' + source),
+      data.services.filter((s) => s.source === source).map((s) => h('div', { class: 'bar-row' },
+        h('span', { class: 'bar-label', title: s.service }, s.service),
+        h('div', { class: 'track' }, h('div', { class: 'fill ' + source, style: 'width:' + Math.max(2, (s.usd / max) * 100) + '%' })),
+        h('span', {}, money(s.usd)))))));
+    if (!sources.length) bars.replaceChildren(h('div', { class: 'card empty' }, 'No service-level cost data yet.'));
+  }
+
+  // ---------------------------------------------------------------- alerts
+  function renderAlerts(data) {
+    const body = $('#alerts-body');
+    const nodes = [];
+    for (const [name, message] of Object.entries(data.errors || {})) {
+      nodes.push(h('div', { class: 'error' }, name + ' is not reachable: ' + message));
+    }
+    if (data.prometheus.length) {
+      nodes.push(h('table', {},
+        h('thead', {}, h('tr', {}, ['Alert', 'State', 'Severity', 'Source', 'Summary', 'Active since'].map((t) => h('th', {}, t)))),
+        h('tbody', {}, data.prometheus.map((a) => h('tr', {},
+          h('td', {}, a.name), h('td', {}, h('span', { class: 'badge ' + a.state }, a.state)),
+          h('td', {}, a.severity || '-'), h('td', {}, a.source || '-'), h('td', {}, a.summary || '-'),
+          h('td', {}, when(a.active_at)))))));
+    } else if (!Object.keys(data.errors || {}).length) {
+      nodes.push(empty('No alert rules are loaded in Prometheus.'));
+    }
+    const active = data.alertmanager.length;
+    nodes.push(h('p', { class: 'sub' }, 'Alertmanager is holding ' + active + ' active notification' + (active === 1 ? '' : 's') + '.'));
+    if (active) {
+      nodes.push(h('ul', {}, data.alertmanager.map((a) =>
+        h('li', {}, a.name + ' (' + (a.severity || 'no severity') + ') since ' + when(a.started_at)))));
+    }
+    body.replaceChildren(...nodes);
+  }
+
+  // ---------------------------------------------------------------- reports
+  function renderValue(value) {
+    if (value === null || value === undefined) return h('span', { class: 'muted' }, 'none');
+    if (Array.isArray(value)) return h('ul', {}, value.map((v) => h('li', {}, renderValue(v))));
+    if (typeof value === 'object') {
+      return h('dl', { class: 'kv' }, Object.entries(value).flatMap(([k, v]) => [h('dt', {}, k.replace(/_/g, ' ')), h('dd', {}, renderValue(v))]));
+    }
+    return h('span', { class: 'text' }, String(value));
+  }
+
+  async function openReport(name) {
+    $('#modal-title').textContent = name;
+    $('#modal-body').replaceChildren(empty('Loading...'));
+    $('#modal').classList.remove('hidden');
+    try {
+      const report = await api('/api/incidents/' + encodeURIComponent(name));
+      $('#modal-body').replaceChildren(report.parsed ? renderValue(report.parsed) : h('pre', { class: 'text' }, report.content));
+    } catch (err) {
+      $('#modal-body').replaceChildren(h('div', { class: 'error' }, 'Could not load the report: ' + err.message));
+    }
+  }
+
+  function renderReports(list) {
+    const body = $('#reports-body');
+    if (!list.length) { body.replaceChildren(empty('No incident reports yet. Run a test investigation or wait for an alert.')); return; }
+    body.replaceChildren(h('table', {},
+      h('thead', {}, h('tr', {}, ['Report', 'Created', 'Size', ''].map((t) => h('th', {}, t)))),
+      h('tbody', {}, list.map((r) => h('tr', {},
+        h('td', {}, r.name), h('td', {}, when(r.modified)), h('td', {}, (r.size / 1024).toFixed(1) + ' KB'),
+        h('td', {}, h('button', { type: 'button', onclick: () => openReport(r.name) }, 'View')))))));
+  }
+
+  async function runTestInvestigation() {
+    try {
+      await api('/alert', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alerts: [{ labels: { alertname: 'ManualTest', severity: 'info', source: 'dashboard' } }] }),
+      });
+      toast('Investigation started. The report appears in a few seconds.');
+      setTimeout(loadReports, 4000);
+      setTimeout(loadReports, 12000);
+    } catch (err) {
+      toast('Could not start the investigation: ' + err.message);
+    }
+  }
+
+  async function exportSnapshot() {
+    try {
+      const response = await fetch('/api/snapshot/export');
+      if (!response.ok) {
+        let detail = response.status + ' ' + response.statusText;
+        try {
+          const body = await response.json();
+          if (body && body.detail) detail = body.detail;
+        } catch (_) {}
+        throw new Error(detail);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'costwatch-snapshot.json';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast('Snapshot exported.');
+    } catch (err) {
+      toast('Could not export snapshot: ' + err.message);
+    }
+  }
+
+  // ---------------------------------------------------------------- static parts
+  function renderGrafana(cfg) {
+    const body = $('#grafana-body');
+    const hint = $('#grafana-hint');
+    if (cfg.data_mode === 'snapshot') {
+      const images = cfg.grafana_images || [];
+      hint.textContent = 'Saved Grafana screenshots (live Grafana runs on the developer machine). Select an image to enlarge it.';
+      hint.classList.remove('hidden');
+      body.className = 'gallery';
+      if (!images.length) {
+        body.className = 'grid';
+        body.replaceChildren(h('div', { class: 'card' },
+          h('p', {}, 'No Grafana screenshots are saved yet.'),
+          h('p', { class: 'sub' }, 'Drop PNG screenshots into frontend/assets/grafana to show them here.')));
+        return;
+      }
+      body.replaceChildren(...images.map((img) => h('figure', {
+        onclick: () => openLightbox(img.url, img.title),
+      }, h('img', { src: img.url, alt: img.title, loading: 'lazy' }), h('figcaption', {}, img.title))));
+      return;
+    }
+
+    hint.classList.add('hidden');
+    body.className = 'grid two';
+    const panels = cfg.grafana_panels || [];
+    if (!panels.length) {
+      body.replaceChildren(h('div', { class: 'card' },
+        h('p', {}, 'No Grafana panels are configured yet.'),
+        h('p', { class: 'sub' }, 'Add panel embed addresses to config/grafana_panels.json, or open Grafana from the Tools section.')));
+      return;
+    }
+    body.replaceChildren(...panels.map((p) => h('div', { class: 'card' },
+      h('h3', {}, p.title),
+      h('iframe', { class: 'panel-frame', src: p.url, height: p.height, loading: 'lazy', title: p.title }))));
+  }
+
+  function renderDiagrams(list) {
+    const gallery = $('#gallery');
+    if (!list.length) { gallery.replaceChildren(empty('No diagrams found in frontend/assets/diagrams.')); return; }
+    gallery.replaceChildren(...list.map((d) => h('figure', {
+      onclick: () => openLightbox(d.url, d.title),
+    }, h('img', { src: d.url, alt: d.title, loading: 'lazy' }), h('figcaption', {}, d.title))));
+  }
+
+  function renderLinks(links, dataMode) {
+    const isSnapshot = dataMode === 'snapshot';
+    const items = [
+      ['Grafana', 'Dashboards for cost and host metrics.', links.grafana, !isSnapshot],
+      ['Prometheus', 'Metrics, targets and alert rules.', links.prometheus, !isSnapshot],
+      ['Alertmanager', 'Alert grouping and webhook delivery.', links.alertmanager, !isSnapshot],
+      ['Jenkins', 'CI/CD pipeline and build history.', links.jenkins, !isSnapshot || links.jenkins_configured],
+      ['Security reports', 'Gitleaks, Bandit and Trivy reports from the latest build.', links.jenkins_artifacts, !isSnapshot || links.jenkins_configured],
+      ['API documentation', 'Interactive page for every endpoint.', links.api_docs, true],
+      ['Raw metrics', 'The Prometheus metrics endpoint.', links.metrics, true],
+    ].filter(([, , , visible]) => visible);
+
+    $('#links').replaceChildren(...items.map(([name, text, href]) => h('div', { class: 'card' },
+      h('h3', {}, name), h('p', {}, text),
+      h('a', { class: 'btn', href, target: '_blank', rel: 'noopener' }, 'Open'))));
+  }
+
+  // ---------------------------------------------------------------- loading
+  async function load(path, render, target) {
+    try { render(await api(path)); }
+    catch (err) { $(target).replaceChildren(h('div', { class: 'error' }, 'Could not load data: ' + err.message)); }
+  }
+  const loadStatus = () => load('/api/status', renderStatus, '#status-grid');
+  const loadCosts = () => load('/api/costs', renderCosts, '#kpis');
+  const loadAlerts = () => load('/api/alerts', renderAlerts, '#alerts-body');
+  const loadReports = () => load('/api/incidents', renderReports, '#reports-body');
+
+  async function refreshAll() {
+    await Promise.allSettled([loadStatus(), loadCosts(), loadAlerts(), loadReports()]);
+    $('#updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  }
+
+  function schedule() {
+    clearInterval(timer);
+    if ($('#auto-refresh').checked) {
+      timer = setInterval(() => { if (!document.hidden) refreshAll(); }, CONFIG.refresh_seconds * 1000);
+    }
+  }
+
+  async function start() {
+    try {
+      CONFIG = await api('/api/config');
+    } catch (err) {
+      $('#banner').className = 'banner bad';
+      $('#banner').textContent = 'The CostWatch API is not reachable: ' + err.message;
+      return;
+    }
+    const mode = CONFIG.data_mode || 'live';
+    $('#mode-badge').textContent = 'mode: ' + mode;
+    $('#source-badge').textContent = 'data source: ' + CONFIG.cost_source;
+    const snapBanner = $('#snapshot-banner');
+    if (mode === 'snapshot') {
+      const capturedText = CONFIG.captured_at ? when(CONFIG.captured_at) : 'unknown time';
+      snapBanner.textContent = 'Snapshot captured ' + capturedText
+        + '. Live monitoring (Prometheus, Alertmanager, Grafana) runs on the developer machine.';
+      snapBanner.classList.remove('hidden');
+      $('#export-btn').classList.add('hidden');
+    } else {
+      snapBanner.classList.add('hidden');
+      $('#export-btn').classList.remove('hidden');
+    }
+    renderLinks(CONFIG.links, mode);
+    renderGrafana(CONFIG);
+    load('/api/diagrams', renderDiagrams, '#gallery');
+    await refreshAll();
+    schedule();
+  }
+
+  $('#refresh-btn').addEventListener('click', refreshAll);
+  $('#export-btn').addEventListener('click', exportSnapshot);
+  $('#auto-refresh').addEventListener('change', schedule);
+  $('#test-btn').addEventListener('click', runTestInvestigation);
+  $('#modal-close').addEventListener('click', () => $('#modal').classList.add('hidden'));
+  $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('#modal').classList.add('hidden'); });
+  $('#lightbox').addEventListener('click', () => $('#lightbox').classList.add('hidden'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { $('#modal').classList.add('hidden'); $('#lightbox').classList.add('hidden'); }
+  });
+  start();
+})();
+</script>
+</body>
+</html>

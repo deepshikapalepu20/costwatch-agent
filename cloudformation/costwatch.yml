@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: CostWatch environment (CloudFormation version)
- 
+Description: CostWatch Control Center environment (CloudFormation version)
+
 Parameters:
   ProjectName:
     Type: String
@@ -19,17 +19,21 @@ Parameters:
   CostSource:
     Type: String
     Default: mock
-    AllowedValues: [mock, aws]
+    AllowedValues: [mock, demo, aws, hybrid]
+  ComposeFile:
+    Type: String
+    Default: docker-compose.aws.yml
+  DashboardDataMode:
+    Type: String
+    Default: snapshot
+    AllowedValues: [live, snapshot]
   GroqParam:
     Type: String
     Default: /costwatch/groq_api_key
-  GrafanaParam:
-    Type: String
-    Default: /costwatch/grafana_password
   LatestAmiId:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
- 
+
 Resources:
   AppSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -38,9 +42,7 @@ Resources:
       SecurityGroupIngress:
         - {IpProtocol: tcp, FromPort: 22,   ToPort: 22,   CidrIp: !Ref AllowedCidr}
         - {IpProtocol: tcp, FromPort: 8000, ToPort: 8000, CidrIp: !Ref AllowedCidr}
-        - {IpProtocol: tcp, FromPort: 9090, ToPort: 9090, CidrIp: !Ref AllowedCidr}
-        - {IpProtocol: tcp, FromPort: 3000, ToPort: 3000, CidrIp: !Ref AllowedCidr}
- 
+
   InstanceRole:
     Type: AWS::IAM::Role
     Properties:
@@ -72,13 +74,12 @@ Resources:
                 Action: ssm:GetParameter
                 Resource:
                   - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GroqParam}
-                  - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GrafanaParam}
- 
+
   InstanceProfile:
     Type: AWS::IAM::InstanceProfile
     Properties:
       Roles: [!Ref InstanceRole]
- 
+
   AppLaunchTemplate:
     Type: AWS::EC2::LaunchTemplate
     Properties:
@@ -87,7 +88,7 @@ Resources:
           HttpEndpoint: enabled
           HttpTokens: required
           HttpPutResponseHopLimit: 2
- 
+
   AppInstance:
     Type: AWS::EC2::Instance
     Properties:
@@ -118,12 +119,11 @@ Resources:
           git clone ${RepoUrl} /opt/costwatch
           cd /opt/costwatch
           GROQ=$(aws ssm get-parameter --name ${GroqParam} --with-decryption --query Parameter.Value --output text --region ${AWS::Region})
-          GRAF=$(aws ssm get-parameter --name ${GrafanaParam} --with-decryption --query Parameter.Value --output text --region ${AWS::Region})
-          printf "AWS_REGION=${AWS::Region}\nCOST_SOURCE=${CostSource}\nGROQ_API_KEY=$GROQ\nGRAFANA_ADMIN_PASSWORD=$GRAF\nDOCKER_IMAGE=${DockerImage}\n" > .env
+          printf "AWS_REGION=${AWS::Region}\nCOST_SOURCE=${CostSource}\nGROQ_API_KEY=$GROQ\nDOCKER_IMAGE=${DockerImage}\nCOMPOSE_FILE=${ComposeFile}\nDASHBOARD_DATA_MODE=${DashboardDataMode}\n" > .env
           docker compose up -d
- 
+
 Outputs:
   PublicIp:
     Value: !GetAtt AppInstance.PublicIp
-  GrafanaUrl:
-    Value: !Sub "http://${AppInstance.PublicIp}:3000"
+  ControlCenterUrl:
+    Value: !Sub "http://${AppInstance.PublicIp}:8000/ui"

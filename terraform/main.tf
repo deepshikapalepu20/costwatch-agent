@@ -22,7 +22,7 @@ resource "aws_security_group" "app" {
   description = "CostWatch access"
  
   dynamic "ingress" {
-    for_each = [22, 8000, 9090, 3000]
+    for_each = [22, 8000]
     content {
       from_port   = ingress.value
       to_port     = ingress.value
@@ -76,8 +76,7 @@ resource "aws_iam_role_policy" "ec2" {
         Effect = "Allow"
         Action = ["ssm:GetParameter"]
         Resource = [
-          "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.ssm_groq_param}",
-          "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.ssm_grafana_param}"
+          "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.ssm_groq_param}"
         ]
       }
     ]
@@ -120,13 +119,13 @@ resource "aws_instance" "app" {
     git clone ${var.repo_url} /opt/costwatch
     cd /opt/costwatch
     GROQ=$(aws ssm get-parameter --name ${var.ssm_groq_param} --with-decryption --query Parameter.Value --output text --region ${var.aws_region})
-    GRAF=$(aws ssm get-parameter --name ${var.ssm_grafana_param} --with-decryption --query Parameter.Value --output text --region ${var.aws_region})
     cat > .env <<ENV
     AWS_REGION=${var.aws_region}
     COST_SOURCE=${var.cost_source}
     GROQ_API_KEY=$GROQ
-    GRAFANA_ADMIN_PASSWORD=$GRAF
     DOCKER_IMAGE=${var.docker_image}
+    COMPOSE_FILE=${var.compose_file}
+    DASHBOARD_DATA_MODE=${var.dashboard_data_mode}
     ENV
     docker compose up -d
   EOF
